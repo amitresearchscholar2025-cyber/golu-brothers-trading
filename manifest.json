@@ -1,0 +1,24 @@
+{
+  "name": "Golu Brothers Trading Company",
+  "short_name": "Golu Brothers",
+  "description": "Online building material store & order app for Sariya, Gitti, Maurang, Cement, Bricks & more in Urdauli, Sitapur.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F6F5F1",
+  "theme_color": "#1E242B",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

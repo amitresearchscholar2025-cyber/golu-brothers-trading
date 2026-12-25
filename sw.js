@@ -1,0 +1,42 @@
+const CACHE_NAME = 'golu-brothers-v1';
+const ASSETS = [
+  './',
+  './index.html',
+  './styles.css',
+  './data.js',
+  './app.js',
+  './manifest.json',
+  './assets/hero.jpg',
+  './assets/sariya.jpg',
+  './assets/gitti.jpg',
+  './assets/maurang.jpg',
+  './assets/cement.jpg',
+  './assets/bricks.jpg',
+  './assets/wire.jpg',
+  './assets/balu.jpg',
+  './assets/icon-192.png',
+  './assets/icon-512.png'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      return cached || fetch(event.request).catch(() => caches.match('./index.html'));
+    })
+  );
+});

@@ -139,8 +139,11 @@
       wallH: 10,
       wallT: '9'
     },
-    trackQuery: 'GB-2026-1041',
-    trackSearched: true,
+    trackId: '',
+    trackPhone: '',
+    trackSearched: false,
+    trackError: '',
+    verifiedOrderIds: [],
     adminUnlocked: false,
     adminTab: 'overview',
     adminOrderFilter: 'all',
@@ -661,10 +664,23 @@
       </div>`;
   }
 
+  function normalizePhone(val) {
+    const digits = String(val || '').replace(/\D/g, '');
+    return digits.length > 10 ? digits.slice(-10) : digits;
+  }
+
+  function canViewOrder(orderId) {
+    return state.adminUnlocked || state.verifiedOrderIds.includes(orderId);
+  }
+
   function renderTrackView() {
-    const q = state.trackQuery.trim().toLowerCase();
-    const matches = state.trackSearched && q
-      ? state.orders.filter((o) => o.id.toLowerCase() === q || o.phone.replace(/\D/g, '').includes(q.replace(/\D/g, '')))
+    const idQ = state.trackId.trim().toLowerCase();
+    const phoneQ = normalizePhone(state.trackPhone);
+    const matches = state.trackSearched && idQ && phoneQ.length === 10
+      ? state.orders.filter((o) =>
+          String(o.id || '').toLowerCase() === idQ &&
+          normalizePhone(o.phone) === phoneQ
+        )
       : [];
     return `
       <div class="container">
@@ -675,18 +691,28 @@
               <p>${esc(t('trackSub'))}</p>
             </div>
           </div>
-          <div class="panel" style="margin-bottom:18px;">
-            <form id="track-form" style="display:flex;gap:10px;flex-wrap:wrap;">
-              <input class="input" id="track-input" style="flex:1;min-width:220px;" placeholder="${esc(t('trackPh'))}" value="${esc(state.trackQuery)}" />
-              <button type="submit" class="btn btn-primary">${esc(t('trackBtn'))}</button>
+          <div class="panel" style="margin-bottom:18px;max-width:740px;">
+            <form id="track-form">
+              <div class="field-row">
+                <div class="field">
+                  <label for="track-id-input">${esc(t('trackIdLabel'))} *</label>
+                  <input class="input" id="track-id-input" required placeholder="${esc(t('trackIdPh'))}" value="${esc(state.trackId)}" autocomplete="off" />
+                </div>
+                <div class="field">
+                  <label for="track-phone-input">${esc(t('trackPhoneLabel'))} *</label>
+                  <input class="input" id="track-phone-input" type="tel" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" required placeholder="${esc(t('trackPhonePh'))}" value="${esc(state.trackPhone)}" autocomplete="off" />
+                </div>
+              </div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                <button type="submit" class="btn btn-primary">${esc(t('trackBtn'))}</button>
+                ${(state.trackSearched || state.trackId || state.trackPhone) ? `<button type="button" class="btn btn-outline btn-sm" data-action="clear-track">${esc(t('trackClear'))}</button>` : ''}
+              </div>
             </form>
-            <div style="margin-top:10px;font-size:12.5px;color:var(--ink-muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span>${esc(t('demoOrdersLabel'))}</span>
-              ${state.orders.slice(0, 3).map((o) => `<button class="var-btn" data-track-pick="${esc(o.id)}">${esc(o.id)}</button>`).join('')}
-            </div>
+            <div class="note-box" style="margin:14px 0 0;">${esc(t('trackPrivacyNote'))}</div>
           </div>
 
-          ${state.trackSearched && !matches.length ? `<div class="panel empty-state">${esc(t('noOrderFound'))}</div>` : ''}
+          ${state.trackError ? `<div class="warn-box" style="max-width:740px;">${esc(state.trackError)}</div>` : ''}
+          ${state.trackSearched && !state.trackError && !matches.length ? `<div class="panel empty-state" style="max-width:740px;">${esc(t('noOrderFound'))}</div>` : ''}
           ${matches.map((o) => `
             <div class="panel" style="margin-bottom:16px;">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
@@ -726,12 +752,13 @@
 
   function renderAdminView() {
     if (!state.adminUnlocked) {
+      const isDefaultPin = String(state.settings.adminPin || '1234') === '1234';
       return `
         <div class="container">
           <section class="section" style="max-width:440px;margin:20px auto;">
             <div class="panel">
               <h2 style="margin:0 0 6px;font-size:21px;font-weight:800;">${esc(t('adminPinTitle'))}</h2>
-              <p style="margin:0 0 16px;font-size:13.5px;color:var(--ink-muted);">${esc(t('adminPinDesc'))}</p>
+              <p style="margin:0 0 16px;font-size:13.5px;color:var(--ink-muted);">${esc(t('adminPinDesc'))}${isDefaultPin ? (state.lang === 'hi' ? ' (डेमो पिन: 1234 — लॉगिन के बाद सेटिंग में बदल लें।)' : ' (Default demo PIN: 1234 — change it in Settings after login.)') : ''}</p>
               ${state.adminPinError ? `<div class="warn-box">${esc(state.adminPinError)}</div>` : ''}
               <form id="admin-pin-form">
                 <div class="field">
@@ -1054,7 +1081,7 @@
   }
 
   function renderInvoiceModal() {
-    if (!state.invoiceOrderId) return '';
+    if (!state.invoiceOrderId || !canViewOrder(state.invoiceOrderId)) return '';
     const o = state.orders.find((x) => x.id === state.invoiceOrderId);
     if (!o) return '';
     const s = state.settings;
@@ -1309,18 +1336,16 @@
       return;
     }
 
-    const trackPick = e.target.closest('[data-track-pick]');
-    if (trackPick) {
-      state.trackQuery = trackPick.getAttribute('data-track-pick');
-      state.trackSearched = true;
-      render();
-      return;
-    }
-
     const trackJump = e.target.closest('[data-track-jump]');
     if (trackJump) {
-      state.trackQuery = trackJump.getAttribute('data-track-jump');
-      state.trackSearched = true;
+      const targetId = trackJump.getAttribute('data-track-jump');
+      const ord = state.orders.find((x) => x.id === targetId);
+      if (ord && canViewOrder(ord.id)) {
+        state.trackId = ord.id;
+        state.trackPhone = normalizePhone(ord.phone);
+        state.trackSearched = true;
+        state.trackError = '';
+      }
       state.confirmedOrderId = null;
       state.view = 'track';
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1330,9 +1355,12 @@
 
     const invEl = e.target.closest('[data-invoice]');
     if (invEl) {
-      state.invoiceOrderId = invEl.getAttribute('data-invoice');
-      state.confirmedOrderId = null;
-      render();
+      const targetId = invEl.getAttribute('data-invoice');
+      if (canViewOrder(targetId)) {
+        state.invoiceOrderId = targetId;
+        state.confirmedOrderId = null;
+        render();
+      }
       return;
     }
 
@@ -1392,6 +1420,15 @@
       else if (act === 'open-add-prod') { state.addProdModal = true; render(); }
       else if (act === 'close-add-prod') { state.addProdModal = false; render(); }
       else if (act === 'admin-logout') { state.adminUnlocked = false; render(); }
+      else if (act === 'clear-track') {
+        state.trackId = '';
+        state.trackPhone = '';
+        state.trackSearched = false;
+        state.trackError = '';
+        state.verifiedOrderIds = [];
+        state.invoiceOrderId = null;
+        render();
+      }
       else if (act === 'dismiss-pwa') { state.showPwaBanner = false; render(); }
       else if (act === 'install-pwa') {
         if (state.pwaPrompt) {
@@ -1520,8 +1557,25 @@
   document.addEventListener('submit', (e) => {
     if (e.target.id === 'track-form') {
       e.preventDefault();
-      state.trackQuery = document.getElementById('track-input').value;
+      const idVal = (document.getElementById('track-id-input').value || '').trim();
+      const phoneVal = normalizePhone(document.getElementById('track-phone-input').value || '');
+      state.trackId = idVal;
+      state.trackPhone = phoneVal;
+      if (!idVal || phoneVal.length !== 10) {
+        state.trackError = t('trackNeedBoth');
+        state.trackSearched = false;
+        render();
+        return;
+      }
+      state.trackError = '';
       state.trackSearched = true;
+      const found = state.orders.find((o) =>
+        String(o.id || '').toLowerCase() === idVal.toLowerCase() &&
+        normalizePhone(o.phone) === phoneVal
+      );
+      if (found && !state.verifiedOrderIds.includes(found.id)) {
+        state.verifiedOrderIds.push(found.id);
+      }
       render();
       return;
     }
@@ -1549,7 +1603,7 @@
         id: orderId,
         createdAt: new Date().toISOString(),
         customerName: state.checkout.name.trim(),
-        phone: state.checkout.phone.trim(),
+        phone: normalizePhone(state.checkout.phone.trim()),
         address: state.checkout.fulfillment === 'pickup' ? state.settings.addressEn : state.checkout.address.trim(),
         fulfillment: state.checkout.fulfillment,
         zone: state.checkout.zone,
@@ -1564,6 +1618,7 @@
         total: totals.total
       };
       state.orders.unshift(newOrder);
+      if (!state.verifiedOrderIds.includes(orderId)) state.verifiedOrderIds.push(orderId);
       state.cart = [];
       state.checkout.utr = '';
       state.cartOpen = false;

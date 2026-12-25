@@ -10,7 +10,7 @@ Online building material storefront & installable mobile web app (PWA) for **Gol
 - **Live Daily Rate Ticker** synced instantly with the Admin Panel
 - **Construction Material Calculator:** RCC Slab / Roof (छत ढलाई) and Brick Wall (ईंट की दीवार) estimators with one-click Add to Cart
 - **Cart & Dual Payment Modes:** Cash on Delivery (COD) + Online / UPI (QR Code, Copy UPI ID, Open UPI App, UTR entry) + Direct WhatsApp Order
-- **Order Tracking & Printable Invoice:** Track by Order ID (`GB-2026-1041`, `GB-2026-1042`) or mobile number, and print/save bill PDF
+- **Private Order Tracking & Printable Invoice:** Customers must enter **both** their exact Order ID and registered 10-digit mobile number to view their order status or print/save their bill PDF (includes a Clear / Hide button for shared phones)
 - **Shop Owner Admin Panel** (Demo PIN: `1234`): Update daily rates, stock status, add/delete products, manage order & payment statuses, and configure shop phone, WhatsApp number, UPI ID & delivery charges
 - **Installable Mobile App (PWA):** Includes `manifest.json`, offline service worker (`sw.js`), app icons & mobile bottom navigation
 

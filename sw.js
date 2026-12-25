@@ -1,4 +1,4 @@
-const CACHE_NAME = 'golu-brothers-v2';
+const CACHE_NAME = 'golu-brothers-v3';
 const ASSETS = [
   './',
   './index.html',
